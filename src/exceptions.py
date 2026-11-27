@@ -14,6 +14,10 @@ EC_PDFIX_FAILED_TO_OPEN: int = 24
 EC_PDFIX_FAILED_TO_SAVE: int = 25
 EC_PDFIX_FAILED_TO_TAG: int = 26
 
+EC_PDF_PASSWORD: int = 30
+EC_DOCLING_FAILED_TO_READ: int = 31
+EC_DOCLING_FAILED: int = 32
+
 MESSAGE_ARG_GENERAL: str = "Failed to parse arguments. Please check the usage and try again."
 MESSAGE_ARG_OUTPUT_FOLDER_NOT_EXISTS: str = "Output folder does not exist."
 MESSAGE_ARG_INPUT_NOT_PDF: str = "Input file must be an existing PDF document."
@@ -29,6 +33,10 @@ MESSAGE_PDFIX_FAILED_TO_READ_PAGE: str = "Failed to read PDF page."
 MESSAGE_PDFIX_FAILED_TO_OPEN: str = "Failed to open PDF document."
 MESSAGE_PDFIX_FAILED_TO_SAVE: str = "Failed to save PDF document."
 MESSAGE_PDFIX_FAILED_TO_TAG: str = "Failed to tag PDF document."
+
+MESSAGE_PDF_PASSWORD: str = "PDF document is password-protected (pass the correct password with --password)."
+MESSAGE_DOCLING_FAILED_TO_READ: str = "Docling failed to read the PDF document."
+MESSAGE_DOCLING_FAILED: str = "Docling failed to process the PDF document."
 
 
 def format_sdk_error(pdfix: Pdfix) -> str:
@@ -131,3 +139,24 @@ class PdfixFailedToSaveException(PdfixException):
 class PdfixFailedToTagException(PdfixException):
     def __init__(self, pdfix: Pdfix, message: str = "") -> None:
         super().__init__(pdfix, EC_PDFIX_FAILED_TO_TAG, f"{MESSAGE_PDFIX_FAILED_TO_TAG} {message}")
+
+
+class PdfPasswordException(PdfixException):
+    def __init__(self, pdfix: Pdfix, pdf_path: str = "") -> None:
+        super().__init__(pdfix, EC_PDF_PASSWORD, f"{MESSAGE_PDF_PASSWORD} {pdf_path}")
+
+
+class DoclingException(ExpectedException):
+    def __init__(self, error_code: int, message: str, detail: str) -> None:
+        super().__init__(error_code)
+        self._add_note(f"{message} {detail}".strip())
+
+
+class DoclingFailedToReadException(DoclingException):
+    def __init__(self, detail: str = "") -> None:
+        super().__init__(EC_DOCLING_FAILED_TO_READ, MESSAGE_DOCLING_FAILED_TO_READ, detail)
+
+
+class DoclingFailedException(DoclingException):
+    def __init__(self, detail: str = "") -> None:
+        super().__init__(EC_DOCLING_FAILED, MESSAGE_DOCLING_FAILED, detail)

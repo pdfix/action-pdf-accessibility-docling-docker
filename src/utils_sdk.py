@@ -15,11 +15,13 @@ from pdfixsdk import (
     PsStandardAuthorization,
 )
 
+from constants import SDK_ERROR_INVALID_PASSWORD
 from exceptions import (
     PdfixActivationException,
     PdfixAuthorizationException,
     PdfixFailedToOpenException,
     PdfixInitializeException,
+    PdfPasswordException,
 )
 from logger import get_logger
 
@@ -65,19 +67,22 @@ def initialize_sdk(license_name: Optional[str], license_key: Optional[str]) -> P
     return pdfix
 
 
-def open_document(pdfix: Pdfix, input_path: str) -> PdfDoc:
+def open_document(pdfix: Pdfix, input_path: str, password: str) -> PdfDoc:
     """
     Open the PDF document with PDFix SDK.
 
     Args:
         pdfix (Pdfix): Pdfix sdk instance.
         input_path (str): Path to the PDF document.
+        password (str): Password of the PDF document, empty when it has none.
 
     Returns:
         Opened document, the caller closes it.
     """
-    doc: Optional[PdfDoc] = pdfix.OpenDoc(input_path, "")
+    doc: Optional[PdfDoc] = pdfix.OpenDoc(input_path, password)
     if doc is None:
+        if pdfix.GetErrorType() == SDK_ERROR_INVALID_PASSWORD:
+            raise PdfPasswordException(pdfix, input_path)
         raise PdfixFailedToOpenException(pdfix, input_path)
     return doc
 

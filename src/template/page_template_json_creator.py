@@ -4,9 +4,10 @@ from pdfixsdk import GetPdfix, PdfDoc, Pdfix, PdfPage, PdfPageView
 from tqdm import tqdm
 
 from constants import ZOOM
-from exceptions import PdfixFailedToOpenException, PdfixFailedToReadPageException, PdfixInitializeException
+from exceptions import PdfixFailedToReadPageException, PdfixInitializeException
 from internal_classes import InternalDocument, InternalElement, InternalElementGroup, InternalPage
 from template.abstract_template_json_creator import AbstractTemplateJsonCreator
+from utils_sdk import open_document
 
 
 class PageTemplateJsonCreator(AbstractTemplateJsonCreator):
@@ -19,11 +20,12 @@ class PageTemplateJsonCreator(AbstractTemplateJsonCreator):
     def __init__(
         self,
         input_path_str: str,
+        password: str,
         bbox_overlap: float,
         progress_bar: tqdm,
         total_progress_units: int,
     ) -> None:
-        super().__init__(input_path_str, bbox_overlap, progress_bar, total_progress_units)
+        super().__init__(input_path_str, password, bbox_overlap, progress_bar, total_progress_units)
         self.page_map_settings[0]["rd_sort"] = "3"
         self.add_rd_indexes = True
 
@@ -49,9 +51,7 @@ class PageTemplateJsonCreator(AbstractTemplateJsonCreator):
         if pdfix is None:
             raise PdfixInitializeException()
 
-        doc: Optional[PdfDoc] = pdfix.OpenDoc(self.input_path_str, "")
-        if doc is None:
-            raise PdfixFailedToOpenException(pdfix, self.input_path_str)
+        doc: PdfDoc = open_document(pdfix, self.input_path_str, self.password)
 
         try:
             step: float = self.total_progress_units / len(document.pages)

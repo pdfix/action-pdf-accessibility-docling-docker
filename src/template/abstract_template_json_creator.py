@@ -66,6 +66,7 @@ class AbstractTemplateJsonCreator(ABC):
     def __init__(
         self,
         input_path_str: str,
+        password: str,
         bbox_overlap: float,
         progress_bar: tqdm,
         total_progress_units: int,
@@ -75,11 +76,13 @@ class AbstractTemplateJsonCreator(ABC):
 
         Args:
             input_path_str (str): Path to PDF document to create template for.
+            password (str): Password of the PDF document, empty when it has none.
             bbox_overlap (float): How much bounding box from docling must overlap with PDF element area.
             progress_bar (tqdm): Progress bar to update about processing.
             total_progress_units (int): Total number of units for progress bar for processing.
         """
         self.input_path_str = input_path_str
+        self.password: str = password
         self.add_rd_indexes: bool = False
         self.progress_bar: tqdm = progress_bar
         self.total_progress_units: int = total_progress_units

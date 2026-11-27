@@ -90,8 +90,9 @@ class HybridDocumentBackend(ThreadedDoclingParseDocumentBackend):
         source: Union[bytes, Path] = (
             path_or_stream.getvalue() if isinstance(path_or_stream, BytesIO) else path_or_stream
         )
+        password: Optional[str] = options.password.get_secret_value() if options and options.password else None
         with pypdfium2_lock:
-            self.pdfium_document: pdfium.PdfDocument = pdfium.PdfDocument(source)
+            self.pdfium_document: pdfium.PdfDocument = pdfium.PdfDocument(source, password=password)
 
     def iter_pages(self) -> Iterator[ThreadedDoclingParsePageBackend]:
         """

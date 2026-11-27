@@ -9,6 +9,7 @@ PROGRESS_FIRST_STEP: int = 10  # Initialize (open document, read page count, etc
 PROGRESS_FOURTH_STEP: int = 70  # Autotagging
 PROGRESS_SECOND_STEP: int = 900  # Run AI heavy workload (+ rendering + template conversion)
 PROGRESS_THIRD_STEP: int = 30  # Creating template
+SDK_ERROR_INVALID_PASSWORD: int = 34  # PDFix SDK error type of OpenDoc with a missing or wrong password
 RENDER_DEFAULT: str = "default"  # Render: Docling default (docling-parse renders page images)
 RENDER_HYBRID: str = "hybrid"  # Render: Combination of pypdfium and docling-parse
 ZOOM: float = 1.0  # Docling project uses 1.0 zoom

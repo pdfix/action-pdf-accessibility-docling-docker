@@ -93,6 +93,10 @@ def set_arguments(
                 parser.add_argument("--key", type=str, default="", nargs="?", help="PDFix license key.")
             case "name":
                 parser.add_argument("--name", type=str, default="", nargs="?", help="PDFix license name.")
+            case "password":
+                parser.add_argument(
+                    "--password", type=str, default="", help="Password to open a password-protected PDF document."
+                )
             case "output":
                 parser.add_argument("--output", "-o", type=str, required=required_output, help=output_help)
             case "chapters":
@@ -194,6 +198,7 @@ def run_autotag_subcommand(args) -> None:
         args.key,
         args.input,
         args.output,
+        args.password,
         args.do_formula_recognition,
         args.do_image_description,
         args.bbox_overlap,
@@ -208,6 +213,7 @@ def autotagging_pdf(
     license_key: Optional[str],
     input_path: str,
     output_path: str,
+    password: str,
     do_formula_recognition: bool,
     do_image_description: bool,
     bbox_overlap: float,
@@ -223,6 +229,7 @@ def autotagging_pdf(
         license_key (Optional[str]): Key used in authorization in PDFix-SDK.
         input_path (str): Path to PDF document.
         output_path (str): Path to PDF document.
+        password (str): Password of the PDF document, empty when it has none.
         do_formula_recognition (bool): Do also formula recognition.
         do_image_description (bool): Do also image description.
         bbox_overlap (float): How much bounding box from docling must overlap with PDF element area (0 = 0%, 1 = 100%).
@@ -235,6 +242,7 @@ def autotagging_pdf(
         license_key,
         input_path,
         output_path,
+        password,
         do_formula_recognition,
         do_image_description,
         bbox_overlap,
@@ -255,6 +263,7 @@ def run_template_subcommand(args) -> None:
         args.key,
         args.input,
         args.output,
+        args.password,
         args.do_formula_recognition,
         args.do_image_description,
         args.bbox_overlap,
@@ -268,6 +277,7 @@ def create_template_json(
     license_key: Optional[str],
     input_path: str,
     output_path: str,
+    password: str,
     do_formula_recognition: bool,
     do_image_description: bool,
     bbox_overlap: float,
@@ -282,6 +292,7 @@ def create_template_json(
         license_key (Optional[str]): Key used in authorization in PDFix-SDK.
         input_path (str): Path to PDF document.
         output_path (str): Path to JSON file.
+        password (str): Password of the PDF document, empty when it has none.
         do_formula_recognition (bool): Do also formula recognition.
         do_image_description (bool): Do also image description.
         bbox_overlap (float): How much bounding box from docling must overlap with PDF element area (0 = 0%, 1 = 100%).
@@ -293,6 +304,7 @@ def create_template_json(
         license_key,
         input_path,
         output_path,
+        password,
         do_formula_recognition,
         do_image_description,
         bbox_overlap,
@@ -334,6 +346,7 @@ def main() -> None:
             "key",
             "input",
             "output",
+            "password",
             "do_formula_recognition",
             "do_image_description",
             "bbox_overlap",
@@ -358,6 +371,7 @@ def main() -> None:
             "key",
             "input",
             "output",
+            "password",
             "do_formula_recognition",
             "do_image_description",
             "bbox_overlap",

@@ -16,6 +16,7 @@ class TemplateJsonCreator:
     def __init__(
         self,
         input_path_str: str,
+        password: str,
         bbox_overlap: float,
         chapters: bool,
         progress_bar: tqdm,
@@ -26,6 +27,7 @@ class TemplateJsonCreator:
 
         Args:
             input_path_str (str): Path to the source PDF.
+            password (str): Password of the PDF document, empty when it has none.
             bbox_overlap (float): Overlap threshold for matching Docling boxes to PDF elements.
             chapters (bool): Structure the document into chapters and sections, otherwise by pages.
             progress_bar (tqdm): Progress bar for template creation.
@@ -33,6 +35,7 @@ class TemplateJsonCreator:
         """
         self._creator: AbstractTemplateJsonCreator = self._create_implementation(
             input_path_str,
+            password,
             bbox_overlap,
             chapters,
             progress_bar,
@@ -54,6 +57,7 @@ class TemplateJsonCreator:
     @staticmethod
     def _create_implementation(
         input_path_str: str,
+        password: str,
         bbox_overlap: float,
         chapters: bool,
         progress_bar: tqdm,
@@ -64,12 +68,15 @@ class TemplateJsonCreator:
 
         Args:
             input_path_str (str): Path to the source PDF.
+            password (str): Password of the PDF document, empty when it has none.
             bbox_overlap (float): Overlap threshold for matching Docling boxes to PDF elements.
             chapters (bool): Structure the document into chapters and sections, otherwise by pages.
             progress_bar (tqdm): Progress bar for template creation.
             total_progress_units (int): Progress units allocated to template creation.
         """
         if chapters:
-            return ChapterTemplateJsonCreator(input_path_str, bbox_overlap, progress_bar, total_progress_units)
+            return ChapterTemplateJsonCreator(
+                input_path_str, password, bbox_overlap, progress_bar, total_progress_units
+            )
 
-        return PageTemplateJsonCreator(input_path_str, bbox_overlap, progress_bar, total_progress_units)
+        return PageTemplateJsonCreator(input_path_str, password, bbox_overlap, progress_bar, total_progress_units)
