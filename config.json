@@ -35,7 +35,7 @@
                 {
                     "title": "Process Formulas",
                     "name": "process_formula",
-                    "desc": "Return formulas representations in LaTeX and MathML formats",
+                    "desc": "Recognize formulas and attach them as MathML to Formula tags",
                     "type": "bool",
                     "value": false
                 },
@@ -49,7 +49,7 @@
                 {
                     "title": "BBox overlap ratio",
                     "name": "bbox_overlap",
-                    "desc": "Controls how much a candidate bounding box must overlap with the initial element’s bounding box to be considered a child",
+                    "desc": "How much (0.0 to 1.0) a PDF content area must overlap a Docling area to belong to it",
                     "type": "float",
                     "value": "0.6"
                 },
@@ -138,7 +138,7 @@
                 {
                     "title": "Process Formulas",
                     "name": "process_formula",
-                    "desc": "Return formulas representations in LaTeX and MathML formats",
+                    "desc": "Recognize formulas (MathML is attached to Formula tags when tagging)",
                     "type": "bool",
                     "value": false
                 },
@@ -152,7 +152,7 @@
                 {
                     "title": "BBox overlap ratio",
                     "name": "bbox_overlap",
-                    "desc": "Controls how much a candidate bounding box must overlap with the initial element’s bounding box to be considered a child",
+                    "desc": "How much (0.0 to 1.0) a PDF content area must overlap a Docling area to belong to it",
                     "type": "float",
                     "value": "0.6"
                 },
