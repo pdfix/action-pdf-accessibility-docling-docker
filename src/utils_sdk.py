@@ -74,6 +74,7 @@ def json_to_raw_data(json_dict: dict) -> tuple[ctypes.Array[ctypes.c_ubyte], int
     """
     json_str: str = json.dumps(json_dict)
     json_data: bytearray = bytearray(json_str.encode("utf-8"))
-    json_data_size: int = len(json_str)
+    # Size in bytes, not characters
+    json_data_size: int = len(json_data)
     json_data_raw: ctypes.Array[ctypes.c_ubyte] = (ctypes.c_ubyte * json_data_size).from_buffer(json_data)
     return json_data_raw, json_data_size

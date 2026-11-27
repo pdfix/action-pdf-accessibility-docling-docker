@@ -58,7 +58,7 @@ class AutotagUsingDoclingLayoutRecognition:
             input_path (str): Path to PDF document.
             output_path (str): Path where tagged PDF should be saved.
             do_formula_recognition (bool): Do also formula recognition.
-            do_image_description (bool): Do also image desrciption.
+            do_image_description (bool): Do also image description.
             bbox_overlap (float): How much bounding box from docling must overlap with PDF element area.
             chapters (bool): Group content under headings into chapters and sections.
             render (str): How Docling renders page images for layout detection.

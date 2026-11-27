@@ -75,7 +75,7 @@ def set_arguments(
                     "--do_formula_recognition",
                     type=str2bool,
                     default=False,
-                    help="Provides MathML reprezentation of Formula tag.",
+                    help="Provides MathML representation of Formula tag.",
                 )
             case "do_image_description":
                 parser.add_argument(
@@ -175,7 +175,7 @@ def autotagging_pdf(
         input_path (str): Path to PDF document.
         output_path (str): Path to PDF document.
         do_formula_recognition (bool): Do also formula recognition.
-        do_image_description (bool): Do also image desrciption.
+        do_image_description (bool): Do also image description.
         bbox_overlap (float): How much bounding box from docling must overlap with PDF element area (0 = 0%, 1 = 100%).
         chapters (bool): Group content under headings into chapters and sections.
         render (str): How Docling renders page images for layout detection (RENDER_DEFAULT or RENDER_HYBRID).
@@ -233,7 +233,7 @@ def create_template_json(
         input_path (str): Path to PDF document.
         output_path (str): Path to JSON file.
         do_formula_recognition (bool): Do also formula recognition.
-        do_image_description (bool): Do also image desrciption.
+        do_image_description (bool): Do also image description.
         bbox_overlap (float): How much bounding box from docling must overlap with PDF element area (0 = 0%, 1 = 100%).
         chapters (bool): Group content under headings into chapters and sections.
         render (str): How Docling renders page images for layout detection (RENDER_DEFAULT or RENDER_HYBRID).
