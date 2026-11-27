@@ -42,6 +42,7 @@ from pydantic import AnyUrl
 from tqdm import tqdm
 
 from constants import DOCKER_IMAGE
+from formula_mathml import FormulaMathml
 from internal_classes import InternalDocument, InternalElement, InternalElementGroup
 from logger import get_logger
 from utils import clean_image_alternate_text_end, convert_latex_to_mathml, convert_to_base64, get_current_version
@@ -83,6 +84,8 @@ class AbstractTemplateJsonCreator(ABC):
         """
         self.input_path_str = input_path_str
         self.password: str = password
+        # MathML of formulas for Formula tags after tagging (temporary, see formula_mathml.py)
+        self.formulas: list[FormulaMathml] = []
         self.add_rd_indexes: bool = False
         self.progress_bar: tqdm = progress_bar
         self.total_progress_units: int = total_progress_units
@@ -321,9 +324,16 @@ class AbstractTemplateJsonCreator(ABC):
         elif isinstance(item, FormulaItem):
             result["tag"] = "Formula"
             if item.text:
+                # LaTeX is no alternate text for screen readers, it stays only in the comment
                 latex_formula: str = item.text
-                result["alt"] = latex_formula
-                result["mathml"] = convert_to_base64(convert_latex_to_mathml(latex_formula))
+                result["comment"] = f"{result['comment']} LaTeX: {latex_formula}"
+                mathml: str = convert_latex_to_mathml(latex_formula)
+                # PDFix SDK ignores "mathml" in the layout template for now, see formula_mathml.py
+                result["mathml"] = convert_to_base64(mathml)
+                if mathml and bbox_list is not None:
+                    self.formulas.append(
+                        FormulaMathml(element.page_number, *(float(value) for value in bbox_list), mathml)
+                    )
             result["type"] = "pde_image"
         elif isinstance(item, TextItem):
             match item.label:

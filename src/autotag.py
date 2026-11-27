@@ -23,6 +23,7 @@ from exceptions import (
     PdfixFailedToSaveException,
     PdfixFailedToTagException,
 )
+from formula_mathml import add_formula_mathml
 from logger import save_debug_json
 from template_json import TemplateJsonCreator
 from utils_sdk import initialize_sdk, json_to_raw_data, open_document
@@ -130,6 +131,10 @@ class AutotagUsingDoclingLayoutRecognition:
 
                 # Autotag document
                 self._autotag_using_template(doc, template_json_dict, pdfix)
+
+                # TEMPORARY until the layout template attaches MathML itself (see formula_mathml.py)
+                if self.do_formula_recognition:
+                    add_formula_mathml(doc, creator.formulas)
 
                 # Save the processed document
                 if not doc.Save(self.output_path_str, kSaveFull):

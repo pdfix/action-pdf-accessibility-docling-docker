@@ -1,5 +1,6 @@
 from tqdm import tqdm
 
+from formula_mathml import FormulaMathml
 from internal_classes import InternalDocument
 from template.abstract_template_json_creator import AbstractTemplateJsonCreator, Placement
 from template.chapter_template_json_creator import ChapterTemplateJsonCreator
@@ -41,6 +42,16 @@ class TemplateJsonCreator:
             progress_bar,
             total_progress_units,
         )
+
+    @property
+    def formulas(self) -> list[FormulaMathml]:
+        """
+        MathML of formulas collected while the template was created (temporary, see formula_mathml.py).
+
+        Returns:
+            Formulas with their page, position and MathML.
+        """
+        return self._creator.formulas
 
     def process_document(self, document: InternalDocument) -> dict:
         """
