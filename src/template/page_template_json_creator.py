@@ -4,7 +4,7 @@ from pdfixsdk import GetPdfix, PdfDoc, Pdfix, PdfPage, PdfPageView
 from tqdm import tqdm
 
 from constants import ZOOM
-from exceptions import PdfixFailedToOpenException, PdfixFailedToTagException, PdfixInitializeException
+from exceptions import PdfixFailedToOpenException, PdfixFailedToReadPageException, PdfixInitializeException
 from internal_classes import InternalDocument, InternalElement, InternalElementGroup, InternalPage
 from template.abstract_template_json_creator import AbstractTemplateJsonCreator
 
@@ -60,12 +60,12 @@ class PageTemplateJsonCreator(AbstractTemplateJsonCreator):
             for index, page in enumerate(document.pages):
                 pdf_page: Optional[PdfPage] = doc.AcquirePage(index)
                 if pdf_page is None:
-                    raise PdfixFailedToTagException(pdfix, "Failed to acquire the page")
+                    raise PdfixFailedToReadPageException(pdfix, "Failed to acquire the page")
 
                 try:
                     page_view: Optional[PdfPageView] = pdf_page.AcquirePageView(ZOOM, 0)
                     if page_view is None:
-                        raise PdfixFailedToTagException(pdfix, "Failed to acquire the page view")
+                        raise PdfixFailedToReadPageException(pdfix, "Failed to acquire the page view")
 
                     try:
                         page_dict: dict = self._process_page(page, page_view)

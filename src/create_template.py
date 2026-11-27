@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from typing import Optional
 
+from pdfixsdk import Pdfix
 from tqdm import tqdm
 
 from ai import DoclingWrapper, InternalDocument
@@ -12,6 +13,7 @@ from constants import (
     PROGRESS_THIRD_STEP,
 )
 from template_json import TemplateJsonCreator
+from utils_sdk import initialize_sdk, open_document
 
 
 class CreateTemplateJsonUsingDocling:
@@ -64,6 +66,10 @@ class CreateTemplateJsonUsingDocling:
         )
         with tqdm(total=total_progress_count) as progress_bar:
             progress_bar.set_description("Initializing")
+
+            # License and document are checked before the long Docling run
+            pdfix: Pdfix = initialize_sdk(self.license_name, self.license_key)
+            open_document(pdfix, self.input_path_str).Close()
 
             wrapper: DoclingWrapper = DoclingWrapper(
                 Path(self.input_path_str),

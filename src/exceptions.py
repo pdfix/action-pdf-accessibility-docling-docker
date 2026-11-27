@@ -1,39 +1,67 @@
 from pdfixsdk import Pdfix
 
 EC_ARG_GENERAL: int = 10
-EC_ARG_INPUT_PDF_OUTPUT_JSON: int = 11
-EC_ARG_INPUT_PDF_OUTPUT_PDF: int = 12
+EC_ARG_OUTPUT_FOLDER_NOT_EXISTS: int = 11
+EC_ARG_INPUT_NOT_PDF: int = 12
+EC_ARG_OUTPUT_EXTENSION: int = 13
+EC_ARG_BBOX_OVERLAP: int = 14
 
 EC_PDFIX_INITIALIZE: int = 20
 EC_PDFIX_ACTIVATION_FAILED: int = 21
 EC_PDFIX_AUTHORIZATION_FAILED: int = 22
-EC_PDFIX_FAILED_TO_RENDER: int = 23
+EC_PDFIX_FAILED_TO_READ_PAGE: int = 23
 EC_PDFIX_FAILED_TO_OPEN: int = 24
 EC_PDFIX_FAILED_TO_SAVE: int = 25
 EC_PDFIX_FAILED_TO_TAG: int = 26
-EC_PDFIX_FAILED_TO_CREATE_TEMPLATE: int = 27
 
 MESSAGE_ARG_GENERAL: str = "Failed to parse arguments. Please check the usage and try again."
-MESSAGE_ARG_INPUT_PDF_OUTPUT_JSON: str = "Input file must be PDF document and output file must be JSON."
-MESSAGE_ARG_INPUT_PDF_OUTPUT_PDF: str = "Input and output file must be PDF documents."
+MESSAGE_ARG_OUTPUT_FOLDER_NOT_EXISTS: str = "Output folder does not exist."
+MESSAGE_ARG_INPUT_NOT_PDF: str = "Input file must be an existing PDF document."
+# Message of the output extension error depends on the command
+MESSAGE_ARG_OUTPUT_NOT_PDF: str = "Output file must be PDF document."
+MESSAGE_ARG_OUTPUT_NOT_JSON: str = "Output file must be JSON file."
+MESSAGE_ARG_BBOX_OVERLAP: str = "BBox overlap must be between 0.0 and 1.0."
 
 MESSAGE_PDFIX_INITIALIZE: str = "Failed to initialize PDFix SDK."
 MESSAGE_PDFIX_ACTIVATION_FAILED: str = "Failed to activate PDFix SDK account."
 MESSAGE_PDFIX_AUTHORIZATION_FAILED: str = "Failed to authorize PDFix SDK account."
-MESSAGE_PDFIX_FAILED_TO_RENDER: str = "Failed to render PDF Page into image."
+MESSAGE_PDFIX_FAILED_TO_READ_PAGE: str = "Failed to read PDF page."
 MESSAGE_PDFIX_FAILED_TO_OPEN: str = "Failed to open PDF document."
 MESSAGE_PDFIX_FAILED_TO_SAVE: str = "Failed to save PDF document."
 MESSAGE_PDFIX_FAILED_TO_TAG: str = "Failed to tag PDF document."
-MESSAGE_PDFIX_FAILED_TO_CREATE_TEMPLATE: str = "Failed to create template JSON."
+
+
+def format_sdk_error(pdfix: Pdfix) -> str:
+    """
+    Latest PDFix SDK error as one readable line.
+
+    Args:
+        pdfix (Pdfix): Pdfix sdk instance.
+
+    Returns:
+        For example "PDFix SDK error 5: File or directory not found.".
+    """
+    pdfix_error_code: int = pdfix.GetErrorType()
+    # PDFix SDK returns error text as bytes
+    pdfix_error: bytes | str = pdfix.GetError()
+    pdfix_error_text: str = (
+        pdfix_error.decode("utf-8", errors="replace") if isinstance(pdfix_error, bytes) else str(pdfix_error)
+    )
+    return f"PDFix SDK error {pdfix_error_code}: {pdfix_error_text}"
 
 
 class ExpectedException(BaseException):
     def __init__(self, error_code: int) -> None:
         self.error_code: int = error_code
         self.message: str = ""
+        # Error text from PDFix SDK, logged on its own line after the message
+        self.sdk_error: str = ""
 
     def _add_note(self, note: str) -> None:
         self.message = note
+
+    def __str__(self) -> str:
+        return self.message
 
 
 class ArgumentException(ExpectedException):
@@ -42,14 +70,24 @@ class ArgumentException(ExpectedException):
         self._add_note(message)
 
 
-class ArgumentInputPdfOutputJsonException(ArgumentException):
-    def __init__(self) -> None:
-        super().__init__(MESSAGE_ARG_INPUT_PDF_OUTPUT_JSON, EC_ARG_INPUT_PDF_OUTPUT_JSON)
+class ArgumentOutputFolderNotExistsException(ArgumentException):
+    def __init__(self, path: str) -> None:
+        super().__init__(f"{MESSAGE_ARG_OUTPUT_FOLDER_NOT_EXISTS} {path}", EC_ARG_OUTPUT_FOLDER_NOT_EXISTS)
 
 
-class ArgumentInputPdfOutputPdfException(ArgumentException):
+class ArgumentInputNotPdfException(ArgumentException):
+    def __init__(self, path: str) -> None:
+        super().__init__(f"{MESSAGE_ARG_INPUT_NOT_PDF} {path}", EC_ARG_INPUT_NOT_PDF)
+
+
+class ArgumentOutputExtensionException(ArgumentException):
+    def __init__(self, message: str) -> None:
+        super().__init__(message, EC_ARG_OUTPUT_EXTENSION)
+
+
+class ArgumentBboxOverlapException(ArgumentException):
     def __init__(self) -> None:
-        super().__init__(MESSAGE_ARG_INPUT_PDF_OUTPUT_PDF, EC_ARG_INPUT_PDF_OUTPUT_PDF)
+        super().__init__(MESSAGE_ARG_BBOX_OVERLAP, EC_ARG_BBOX_OVERLAP)
 
 
 class PdfixInitializeException(ExpectedException):
@@ -61,13 +99,8 @@ class PdfixInitializeException(ExpectedException):
 class PdfixException(ExpectedException):
     def __init__(self, pdfix: Pdfix, error_code: int, message: str = "") -> None:
         super().__init__(error_code)
-        pdfix_error_code: int = pdfix.GetErrorType()
-        pdfix_error: str = str(pdfix.GetError())
-        self._add_note(
-            f"[{pdfix_error_code}] [{pdfix_error}]: {message}"
-            if len(message) > 0
-            else f"[{pdfix_error_code}] {pdfix_error}"
-        )
+        self._add_note(message.strip())
+        self.sdk_error = format_sdk_error(pdfix)
 
 
 class PdfixActivationException(PdfixException):
@@ -80,9 +113,9 @@ class PdfixAuthorizationException(PdfixException):
         super().__init__(pdfix, EC_PDFIX_AUTHORIZATION_FAILED, MESSAGE_PDFIX_AUTHORIZATION_FAILED)
 
 
-class PdfixFailedToRenderException(PdfixException):
+class PdfixFailedToReadPageException(PdfixException):
     def __init__(self, pdfix: Pdfix, message: str = "") -> None:
-        super().__init__(pdfix, EC_PDFIX_FAILED_TO_RENDER, f"{MESSAGE_PDFIX_FAILED_TO_RENDER} {message}")
+        super().__init__(pdfix, EC_PDFIX_FAILED_TO_READ_PAGE, f"{MESSAGE_PDFIX_FAILED_TO_READ_PAGE} {message}")
 
 
 class PdfixFailedToOpenException(PdfixException):
@@ -98,10 +131,3 @@ class PdfixFailedToSaveException(PdfixException):
 class PdfixFailedToTagException(PdfixException):
     def __init__(self, pdfix: Pdfix, message: str = "") -> None:
         super().__init__(pdfix, EC_PDFIX_FAILED_TO_TAG, f"{MESSAGE_PDFIX_FAILED_TO_TAG} {message}")
-
-
-class PdfixFailedToCreateTemplateException(PdfixException):
-    def __init__(self, pdfix: Pdfix, message: str = "") -> None:
-        super().__init__(
-            pdfix, EC_PDFIX_FAILED_TO_CREATE_TEMPLATE, f"{MESSAGE_PDFIX_FAILED_TO_CREATE_TEMPLATE} {message}"
-        )

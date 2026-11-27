@@ -87,16 +87,17 @@
             ],
             "errors": {
                 "10": "Failed to parse arguments. Please check the usage and try again.",
-                "11": "Input file must be PDF document and output file must be JSON.",
-                "12": "Input and output file must be PDF documents.",
+                "11": "Output folder does not exist.",
+                "12": "Input file must be an existing PDF document.",
+                "13": "Output file must be PDF document.",
+                "14": "BBox overlap must be between 0.0 and 1.0.",
                 "20": "Failed to initialize PDFix SDK.",
                 "21": "Failed to activate PDFix SDK account.",
                 "22": "Failed to authorize PDFix SDK account.",
-                "23": "Failed to render PDF Page into image.",
+                "23": "Failed to read PDF page.",
                 "24": "Failed to open PDF document.",
                 "25": "Failed to save PDF document.",
-                "26": "Failed to tag PDF document.",
-                "27": "Failed to create template JSON."
+                "26": "Failed to tag PDF document."
             },
             "progress_regex": "^(?<text>[^:]+):\\s+(?<progress>\\d{1,3})%"
         },
@@ -179,16 +180,17 @@
             ],
             "errors": {
                 "10": "Failed to parse arguments. Please check the usage and try again.",
-                "11": "Input file must be PDF document and output file must be JSON.",
-                "12": "Input and output file must be PDF documents.",
+                "11": "Output folder does not exist.",
+                "12": "Input file must be an existing PDF document.",
+                "13": "Output file must be JSON file.",
+                "14": "BBox overlap must be between 0.0 and 1.0.",
                 "20": "Failed to initialize PDFix SDK.",
                 "21": "Failed to activate PDFix SDK account.",
                 "22": "Failed to authorize PDFix SDK account.",
-                "23": "Failed to render PDF Page into image.",
+                "23": "Failed to read PDF page.",
                 "24": "Failed to open PDF document.",
                 "25": "Failed to save PDF document.",
-                "26": "Failed to tag PDF document.",
-                "27": "Failed to create template JSON."
+                "26": "Failed to tag PDF document."
             },
             "progress_regex": "^(?<text>[^:]+):\\s+(?<progress>\\d{1,3})%"
         }

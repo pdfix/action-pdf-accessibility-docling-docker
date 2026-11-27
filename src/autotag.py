@@ -3,7 +3,6 @@ from pathlib import Path
 from typing import Optional
 
 from pdfixsdk import (
-    GetPdfix,
     PdfDoc,
     PdfDocTemplate,
     Pdfix,
@@ -22,13 +21,11 @@ from constants import (
     PROGRESS_THIRD_STEP,
 )
 from exceptions import (
-    PdfixFailedToOpenException,
     PdfixFailedToSaveException,
     PdfixFailedToTagException,
-    PdfixInitializeException,
 )
 from template_json import TemplateJsonCreator
-from utils_sdk import authorize_sdk, json_to_raw_data
+from utils_sdk import initialize_sdk, json_to_raw_data, open_document
 
 
 class AutotagUsingDoclingLayoutRecognition:
@@ -85,65 +82,56 @@ class AutotagUsingDoclingLayoutRecognition:
         with tqdm(total=total_progress_count) as progress_bar:
             progress_bar.set_description("Initializing")
 
-            wrapper: DoclingWrapper = DoclingWrapper(
-                Path(self.input_path_str),
-                self.do_formula_recognition,
-                self.do_image_description,
-                self.chapters,
-                self.render,
-                progress_bar,
-                PROGRESS_SECOND_STEP,
-            )
-
-            progress_bar.update(PROGRESS_FIRST_STEP)
-            progress_bar.set_description("Processing document")
-
-            document: Optional[InternalDocument] = wrapper.process_pdf()
-
-            if document is None:
-                return
-
-            progress_bar.n = PROGRESS_FIRST_STEP + PROGRESS_SECOND_STEP
-            progress_bar.set_description("Creating template")
-            progress_bar.refresh()
-
-            # Create template
-            creator: TemplateJsonCreator = TemplateJsonCreator(
-                self.input_path_str,
-                self.bbox_overlap,
-                self.chapters,
-                progress_bar,
-                PROGRESS_THIRD_STEP,
-            )
-            template_json_dict: dict = creator.process_document(document)
-
-            # Save template to file
-            output_directory: Path = Path(__file__).parent.parent.joinpath("output").resolve()
-            output_directory.mkdir(exist_ok=True)
-            id: str = Path(self.input_path_str).stem
-            template_path: Path = output_directory.joinpath(f"{id}-template_json.json")
-
-            with open(template_path, "w") as file:
-                file.write(json.dumps(template_json_dict, indent=2))
-
-            progress_bar.n = PROGRESS_FIRST_STEP + PROGRESS_SECOND_STEP + PROGRESS_THIRD_STEP
-            progress_bar.set_description("Autotagging")
-            progress_bar.refresh()
-
-            # Initialize PDFix SDK
-            pdfix: Optional[Pdfix] = GetPdfix()
-            if pdfix is None:
-                raise PdfixInitializeException()
-
-            # Try to authorize PDFix SDK
-            authorize_sdk(pdfix, self.license_name, self.license_key)
-
-            # Open the document
-            doc: Optional[PdfDoc] = pdfix.OpenDoc(self.input_path_str, "")
-            if doc is None:
-                raise PdfixFailedToOpenException(pdfix, self.input_path_str)
+            # License and document are checked before the long Docling run
+            pdfix: Pdfix = initialize_sdk(self.license_name, self.license_key)
+            doc: PdfDoc = open_document(pdfix, self.input_path_str)
 
             try:
+                wrapper: DoclingWrapper = DoclingWrapper(
+                    Path(self.input_path_str),
+                    self.do_formula_recognition,
+                    self.do_image_description,
+                    self.chapters,
+                    self.render,
+                    progress_bar,
+                    PROGRESS_SECOND_STEP,
+                )
+
+                progress_bar.update(PROGRESS_FIRST_STEP)
+                progress_bar.set_description("Processing document")
+
+                document: Optional[InternalDocument] = wrapper.process_pdf()
+
+                if document is None:
+                    return
+
+                progress_bar.n = PROGRESS_FIRST_STEP + PROGRESS_SECOND_STEP
+                progress_bar.set_description("Creating template")
+                progress_bar.refresh()
+
+                # Create template
+                creator: TemplateJsonCreator = TemplateJsonCreator(
+                    self.input_path_str,
+                    self.bbox_overlap,
+                    self.chapters,
+                    progress_bar,
+                    PROGRESS_THIRD_STEP,
+                )
+                template_json_dict: dict = creator.process_document(document)
+
+                # Save template to file
+                output_directory: Path = Path(__file__).parent.parent.joinpath("output").resolve()
+                output_directory.mkdir(exist_ok=True)
+                id: str = Path(self.input_path_str).stem
+                template_path: Path = output_directory.joinpath(f"{id}-template_json.json")
+
+                with open(template_path, "w") as file:
+                    file.write(json.dumps(template_json_dict, indent=2))
+
+                progress_bar.n = PROGRESS_FIRST_STEP + PROGRESS_SECOND_STEP + PROGRESS_THIRD_STEP
+                progress_bar.set_description("Autotagging")
+                progress_bar.refresh()
+
                 # Autotag document
                 self._autotag_using_template(doc, template_json_dict, pdfix)
 

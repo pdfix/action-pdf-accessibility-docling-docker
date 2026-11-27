@@ -3,6 +3,8 @@ import logging
 import os
 import sys
 import threading
+import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
@@ -12,8 +14,12 @@ from create_template import CreateTemplateJsonUsingDocling
 from exceptions import (
     EC_ARG_GENERAL,
     MESSAGE_ARG_GENERAL,
-    ArgumentInputPdfOutputJsonException,
-    ArgumentInputPdfOutputPdfException,
+    MESSAGE_ARG_OUTPUT_NOT_JSON,
+    MESSAGE_ARG_OUTPUT_NOT_PDF,
+    ArgumentBboxOverlapException,
+    ArgumentInputNotPdfException,
+    ArgumentOutputExtensionException,
+    ArgumentOutputFolderNotExistsException,
     ExpectedException,
 )
 from image_update import DockerImageContainerUpdateChecker
@@ -139,7 +145,50 @@ def get_pdfix_config(path: str) -> None:
                 out.write(file.read())
 
 
+def check_output_file(output_path: str, extension: str, message: str) -> None:
+    """
+    Check the output file extension and that its folder exists before any processing.
+
+    Args:
+        output_path (str): Path to the output file.
+        extension (str): Allowed lowercase extension, for example ".pdf".
+        message (str): Error message when the extension is not allowed.
+    """
+    if Path(output_path).suffix.lower() != extension:
+        raise ArgumentOutputExtensionException(message)
+    output_folder: Path = Path(output_path).resolve().parent
+    if not output_folder.is_dir():
+        raise ArgumentOutputFolderNotExistsException(output_folder.as_posix())
+
+
+def check_input_pdf(input_path: str) -> None:
+    """
+    Check that the input is an existing PDF file.
+
+    Args:
+        input_path (str): Path to the input PDF file.
+    """
+    path: Path = Path(input_path)
+    if path.suffix.lower() != ".pdf" or not path.is_file():
+        raise ArgumentInputNotPdfException(input_path)
+
+
+def check_bbox_overlap(bbox_overlap: float) -> None:
+    """
+    Check the bounding box overlap ratio.
+
+    Args:
+        bbox_overlap (float): Overlap ratio from 0.0 to 1.0.
+    """
+    if bbox_overlap < 0.0 or bbox_overlap > 1.0:
+        raise ArgumentBboxOverlapException()
+
+
 def run_autotag_subcommand(args) -> None:
+    # Check order as in other actions: output extension, output folder, input, values, then license
+    check_output_file(args.output, ".pdf", MESSAGE_ARG_OUTPUT_NOT_PDF)
+    check_input_pdf(args.input)
+    check_bbox_overlap(args.bbox_overlap)
     autotagging_pdf(
         args.name,
         args.key,
@@ -181,25 +230,26 @@ def autotagging_pdf(
         render (str): How Docling renders page images for layout detection (RENDER_DEFAULT or RENDER_HYBRID).
         sequential_headings (bool): Keep headings in sequentially descending order.
     """
-    if input_path.lower().endswith(".pdf") and output_path.lower().endswith(".pdf"):
-        autotag = AutotagUsingDoclingLayoutRecognition(
-            license_name,
-            license_key,
-            input_path,
-            output_path,
-            do_formula_recognition,
-            do_image_description,
-            bbox_overlap,
-            chapters,
-            render,
-            sequential_headings,
-        )
-        autotag.process_file()
-    else:
-        raise ArgumentInputPdfOutputPdfException()
+    autotag = AutotagUsingDoclingLayoutRecognition(
+        license_name,
+        license_key,
+        input_path,
+        output_path,
+        do_formula_recognition,
+        do_image_description,
+        bbox_overlap,
+        chapters,
+        render,
+        sequential_headings,
+    )
+    autotag.process_file()
 
 
 def run_template_subcommand(args) -> None:
+    # Check order as in other actions: output extension, output folder, input, values, then license
+    check_output_file(args.output, ".json", MESSAGE_ARG_OUTPUT_NOT_JSON)
+    check_input_pdf(args.input)
+    check_bbox_overlap(args.bbox_overlap)
     create_template_json(
         args.name,
         args.key,
@@ -238,21 +288,18 @@ def create_template_json(
         chapters (bool): Group content under headings into chapters and sections.
         render (str): How Docling renders page images for layout detection (RENDER_DEFAULT or RENDER_HYBRID).
     """
-    if input_path.lower().endswith(".pdf") and output_path.lower().endswith(".json"):
-        template_creator = CreateTemplateJsonUsingDocling(
-            license_name,
-            license_key,
-            input_path,
-            output_path,
-            do_formula_recognition,
-            do_image_description,
-            bbox_overlap,
-            chapters,
-            render,
-        )
-        template_creator.process_file()
-    else:
-        raise ArgumentInputPdfOutputJsonException()
+    template_creator = CreateTemplateJsonUsingDocling(
+        license_name,
+        license_key,
+        input_path,
+        output_path,
+        do_formula_recognition,
+        do_image_description,
+        bbox_overlap,
+        chapters,
+        render,
+    )
+    template_creator.process_file()
 
 
 def main() -> None:
@@ -346,17 +393,28 @@ def main() -> None:
         update_thread = threading.Thread(target=update_checker.check_for_image_updates)
         update_thread.start()
 
+        # Measure the time it takes to process the input
+        start_time: float = time.time()
+        current_time: str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        logger.info(f"Processing started at: {current_time}")
+
         # Run subcommand
         try:
             args.func(args)
         except ExpectedException as e:
             logger.error(e.message)
+            if e.sdk_error:
+                logger.error(e.sdk_error)
             sys.exit(e.error_code)
         except Exception as e:
             logger.error("Failed to run the program:")
             logger.exception(e)
             sys.exit(1)
         finally:
+            elapsed_time: float = time.time() - start_time
+            current_time = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            logger.info(f"Processing finished at: {current_time}. Elapsed time: {elapsed_time:.2f} seconds")
+
             # Make sure to let update thread finish before exiting
             update_thread.join()
     else:

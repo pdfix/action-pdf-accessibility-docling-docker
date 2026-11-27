@@ -4,9 +4,23 @@ import logging
 from typing import Optional
 
 from docling_core.types.doc import BoundingBox, CoordOrigin
-from pdfixsdk import PdfDevRect, Pdfix, PdfPageView, PdfRect, PsAccountAuthorization, PsStandardAuthorization
+from pdfixsdk import (
+    GetPdfix,
+    PdfDevRect,
+    PdfDoc,
+    Pdfix,
+    PdfPageView,
+    PdfRect,
+    PsAccountAuthorization,
+    PsStandardAuthorization,
+)
 
-from exceptions import PdfixActivationException, PdfixAuthorizationException
+from exceptions import (
+    PdfixActivationException,
+    PdfixAuthorizationException,
+    PdfixFailedToOpenException,
+    PdfixInitializeException,
+)
 from logger import get_logger
 
 logger: logging.Logger = get_logger()
@@ -31,6 +45,41 @@ def authorize_sdk(pdfix: Pdfix, license_name: Optional[str], license_key: Option
             raise PdfixActivationException(pdfix)
     else:
         logger.info("No license name or key provided. Using PDFix SDK trial")
+
+
+def initialize_sdk(license_name: Optional[str], license_key: Optional[str]) -> Pdfix:
+    """
+    Initialize PDFix SDK and authorize it with the license (trial without license).
+
+    Args:
+        license_name (Optional[str]): Pdfix sdk license name (e-mail).
+        license_key (Optional[str]): Pdfix sdk license key.
+
+    Returns:
+        Initialized PDFix SDK.
+    """
+    pdfix: Optional[Pdfix] = GetPdfix()
+    if pdfix is None:
+        raise PdfixInitializeException()
+    authorize_sdk(pdfix, license_name, license_key)
+    return pdfix
+
+
+def open_document(pdfix: Pdfix, input_path: str) -> PdfDoc:
+    """
+    Open the PDF document with PDFix SDK.
+
+    Args:
+        pdfix (Pdfix): Pdfix sdk instance.
+        input_path (str): Path to the PDF document.
+
+    Returns:
+        Opened document, the caller closes it.
+    """
+    doc: Optional[PdfDoc] = pdfix.OpenDoc(input_path, "")
+    if doc is None:
+        raise PdfixFailedToOpenException(pdfix, input_path)
+    return doc
 
 
 def convert_bbox_to_pdfrect(bbox: BoundingBox, page_view: PdfPageView, page_height: float) -> PdfRect:
