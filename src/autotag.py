@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 from typing import Optional
 
@@ -24,6 +23,7 @@ from exceptions import (
     PdfixFailedToSaveException,
     PdfixFailedToTagException,
 )
+from logger import save_debug_json
 from template_json import TemplateJsonCreator
 from utils_sdk import initialize_sdk, json_to_raw_data, open_document
 
@@ -121,14 +121,8 @@ class AutotagUsingDoclingLayoutRecognition:
                 )
                 template_json_dict: dict = creator.process_document(document)
 
-                # Save template to file
-                output_directory: Path = Path(__file__).parent.parent.joinpath("output").resolve()
-                output_directory.mkdir(exist_ok=True)
-                id: str = Path(self.input_path_str).stem
-                template_path: Path = output_directory.joinpath(f"{id}-template_json.json")
-
-                with open(template_path, "w") as file:
-                    file.write(json.dumps(template_json_dict, indent=2))
+                # Template used for tagging, only for debugging
+                save_debug_json(f"{Path(self.input_path_str).stem}-template.json", template_json_dict)
 
                 progress_bar.n = PROGRESS_FIRST_STEP + PROGRESS_SECOND_STEP + PROGRESS_THIRD_STEP
                 progress_bar.set_description("Autotagging")

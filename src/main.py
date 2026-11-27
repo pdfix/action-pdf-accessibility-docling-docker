@@ -23,7 +23,7 @@ from exceptions import (
     ExpectedException,
 )
 from image_update import DockerImageContainerUpdateChecker
-from logger import get_logger
+from logger import get_logger, set_debug
 
 logger: logging.Logger = get_logger()
 
@@ -93,6 +93,13 @@ def set_arguments(
                 parser.add_argument("--key", type=str, default="", nargs="?", help="PDFix license key.")
             case "name":
                 parser.add_argument("--name", type=str, default="", nargs="?", help="PDFix license name.")
+            case "debug":
+                parser.add_argument(
+                    "--debug",
+                    type=str2bool,
+                    default=False,
+                    help="Log debug messages and save Docling data and the template JSON into the working folder.",
+                )
             case "password":
                 parser.add_argument(
                     "--password", type=str, default="", help="Password to open a password-protected PDF document."
@@ -189,6 +196,7 @@ def check_bbox_overlap(bbox_overlap: float) -> None:
 
 
 def run_autotag_subcommand(args) -> None:
+    set_debug(args.debug)
     # Check order as in other actions: output extension, output folder, input, values, then license
     check_output_file(args.output, ".pdf", MESSAGE_ARG_OUTPUT_NOT_PDF)
     check_input_pdf(args.input)
@@ -254,6 +262,7 @@ def autotagging_pdf(
 
 
 def run_template_subcommand(args) -> None:
+    set_debug(args.debug)
     # Check order as in other actions: output extension, output folder, input, values, then license
     check_output_file(args.output, ".json", MESSAGE_ARG_OUTPUT_NOT_JSON)
     check_input_pdf(args.input)
@@ -353,6 +362,7 @@ def main() -> None:
             "chapters",
             "render",
             "sequential_headings",
+            "debug",
         ],
         True,
         "The output PDF file.",
@@ -377,6 +387,7 @@ def main() -> None:
             "bbox_overlap",
             "chapters",
             "render",
+            "debug",
         ],
         True,
         "The output JSON file.",

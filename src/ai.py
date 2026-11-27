@@ -1,4 +1,3 @@
-import json
 import logging
 from pathlib import Path
 
@@ -18,7 +17,7 @@ from docling_converter import DoclingConverter
 from exceptions import DoclingFailedException, DoclingFailedToReadException
 from hybrid_backend import HybridDocumentBackend
 from internal_classes import InternalDocument
-from logger import get_logger
+from logger import get_logger, save_debug_json
 from utils import disable_additional_logging
 
 logger: logging.Logger = get_logger()
@@ -132,13 +131,8 @@ class DoclingWrapper:
         internal_document: InternalDocument = internal_converter.convert()
         document: DoclingDocument = result.document
 
-        # Save Docling data about document into JSON file
-        outputs_folder: Path = Path(__file__).parent.parent.joinpath("outputs")
-        outputs_folder.mkdir(exist_ok=True)
-        docling_json_path: Path = outputs_folder.joinpath(f"{self.path.stem}_output.json")
-
-        with open(docling_json_path, "w") as f:
-            json.dump(document.export_to_dict(), f, indent=4)
+        # Docling data about the document, only for debugging
+        save_debug_json(f"{self.path.stem}-docling.json", document.export_to_dict())
 
         # Return internal document
         return internal_document

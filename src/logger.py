@@ -1,4 +1,6 @@
+import json
 import logging
+from pathlib import Path
 
 
 class ColorFormatter(logging.Formatter):
@@ -52,3 +54,42 @@ def get_logger(name: str = "app_logger") -> logging.Logger:
         logger.addHandler(console_handler)
 
     return logger
+
+
+def set_debug(enabled: bool) -> None:
+    """
+    Print debug messages into console and save debug files into the working folder.
+
+    Args:
+        enabled (bool): Turn debugging on.
+    """
+    if not enabled:
+        return
+    for handler in get_logger().handlers:
+        handler.setLevel(logging.DEBUG)
+
+
+def is_debug() -> bool:
+    """
+    Check whether debugging is on (console prints debug messages).
+
+    Returns:
+        True when debugging is on.
+    """
+    return any(handler.level <= logging.DEBUG for handler in get_logger().handlers)
+
+
+def save_debug_json(file_name: str, data: dict) -> None:
+    """
+    Save data as JSON into the working folder when debugging is on.
+
+    Args:
+        file_name (str): Name of the file in the working folder.
+        data (dict): Data to save.
+    """
+    if not is_debug():
+        return
+    path: Path = Path.cwd().joinpath(file_name)
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(data, file, indent=2)
+    get_logger().debug(f"Debug file saved: {path.as_posix()}")
