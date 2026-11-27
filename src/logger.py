@@ -2,6 +2,8 @@ import json
 import logging
 from pathlib import Path
 
+from tqdm import tqdm
+
 
 class ColorFormatter(logging.Formatter):
     COLORS: dict[str, str] = {
@@ -30,6 +32,24 @@ class ColorFormatter(logging.Formatter):
         return super().format(record)
 
 
+class TqdmStreamHandler(logging.StreamHandler):
+    """
+    Console handler that writes through tqdm, so a log line is not glued to the progress bar line.
+    """
+
+    def emit(self, record: logging.LogRecord) -> None:
+        """
+        Write the log record above the progress bar.
+
+        Args:
+            record (logging.LogRecord): The log record to write.
+        """
+        try:
+            tqdm.write(self.format(record), file=self.stream)
+        except Exception:
+            self.handleError(record)
+
+
 def get_logger(name: str = "app_logger") -> logging.Logger:
     """
     Creates or returns already created logger.
@@ -47,7 +67,7 @@ def get_logger(name: str = "app_logger") -> logging.Logger:
         logger.setLevel(logging.DEBUG)
 
         # Console handler
-        console_handler: logging.StreamHandler = logging.StreamHandler()
+        console_handler: logging.StreamHandler = TqdmStreamHandler()
         # To console only prints INFO and above
         console_handler.setLevel(logging.INFO)
         console_handler.setFormatter(ColorFormatter("[%(levelname)s] %(message)s"))
