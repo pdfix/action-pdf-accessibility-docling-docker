@@ -204,9 +204,9 @@ def check_bbox_overlap(bbox_overlap: float) -> None:
 # file.
 # @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 30" (error 24)
 # @KA:solution The file is not a valid PDF. Open and save it again in a PDF editor and run the action again.
-# @KA:problem "PDF document is password-protected (pass the correct password with --password)." (error 30)
-# @KA:solution The PDF needs a password to open. Remove the password in a PDF editor and run the action again. From the
-# command line, pass it with `--password`.
+# @KA:problem "PDF document is password-protected. Remove the password with another action first." (error 30)
+# @KA:solution The PDF needs a password to open. Remove the password with another action or in a PDF editor and run the
+# action again. From the command line, pass the password with `--password`.
 # @KA:problem "Docling failed to read the PDF document." (error 31)
 # @KA:solution PDFix SDK opened the PDF but Docling cannot read it, mostly a damaged file. Open and save it again in a
 # PDF editor and run the action again.
@@ -356,9 +356,9 @@ def autotagging_pdf(
 # file.
 # @KA:problem "Failed to open PDF document." and the next log line shows "PDFix SDK error 30" (error 24)
 # @KA:solution The file is not a valid PDF. Open and save it again in a PDF editor and run the action again.
-# @KA:problem "PDF document is password-protected (pass the correct password with --password)." (error 30)
-# @KA:solution The PDF needs a password to open. Remove the password in a PDF editor and run the action again. From the
-# command line, pass it with `--password`.
+# @KA:problem "PDF document is password-protected. Remove the password with another action first." (error 30)
+# @KA:solution The PDF needs a password to open. Remove the password with another action or in a PDF editor and run the
+# action again. From the command line, pass the password with `--password`.
 # @KA:problem "Docling failed to read the PDF document." (error 31)
 # @KA:solution PDFix SDK opened the PDF but Docling cannot read it, mostly a damaged file. Open and save it again in a
 # PDF editor and run the action again.

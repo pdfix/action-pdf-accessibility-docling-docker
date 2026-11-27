@@ -34,7 +34,7 @@ MESSAGE_PDFIX_FAILED_TO_OPEN: str = "Failed to open PDF document."
 MESSAGE_PDFIX_FAILED_TO_SAVE: str = "Failed to save PDF document."
 MESSAGE_PDFIX_FAILED_TO_TAG: str = "Failed to tag PDF document."
 
-MESSAGE_PDF_PASSWORD: str = "PDF document is password-protected (pass the correct password with --password)."
+MESSAGE_PDF_PASSWORD: str = "PDF document is password-protected. Remove the password with another action first."
 MESSAGE_DOCLING_FAILED_TO_READ: str = "Docling failed to read the PDF document."
 MESSAGE_DOCLING_FAILED: str = "Docling failed to process the PDF document."
 

@@ -98,7 +98,7 @@
                 "24": "Failed to open PDF document.",
                 "25": "Failed to save PDF document.",
                 "26": "Failed to tag PDF document.",
-                "30": "PDF document is password-protected (pass the correct password with --password).",
+                "30": "PDF document is password-protected. Remove the password with another action first.",
                 "31": "Docling failed to read the PDF document.",
                 "32": "Docling failed to process the PDF document."
             },
@@ -194,7 +194,7 @@
                 "24": "Failed to open PDF document.",
                 "25": "Failed to save PDF document.",
                 "26": "Failed to tag PDF document.",
-                "30": "PDF document is password-protected (pass the correct password with --password).",
+                "30": "PDF document is password-protected. Remove the password with another action first.",
                 "31": "Docling failed to read the PDF document.",
                 "32": "Docling failed to process the PDF document."
             },
