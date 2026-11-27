@@ -76,22 +76,9 @@ def get_logger(name: str = "app_logger") -> logging.Logger:
     return logger
 
 
-def set_debug(enabled: bool) -> None:
-    """
-    Print debug messages into console and save debug files into the working folder.
-
-    Args:
-        enabled (bool): Turn debugging on.
-    """
-    if not enabled:
-        return
-    for handler in get_logger().handlers:
-        handler.setLevel(logging.DEBUG)
-
-
 def is_debug() -> bool:
     """
-    Check whether debugging is on (console prints debug messages).
+    Check whether debugging is on (console handler level set to DEBUG in get_logger while debugging).
 
     Returns:
         True when debugging is on.

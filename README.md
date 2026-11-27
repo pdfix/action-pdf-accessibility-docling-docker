@@ -49,7 +49,6 @@ docker run --platform linux/amd64 --rm -v "$(pwd)":/data -w /data pdfix/pdf-acce
 | `--bbox_overlap` | no | Float 0.0–1.0 (default **0.6**) | How much a PDF content area must overlap a Docling area to belong to it |
 | `--chapters` | no | Boolean string (default: `true`) | `true`: structure the document into chapters and sections (`Part`, `Sect`) by its headings; `false`: structure the document by pages |
 | `--render` | no | `default` or `hybrid` (default: `default`) | How pages are rendered for layout recognition. `default`: docling-parse, better results for tables; `hybrid`: pypdfium and docling-parse, better results for lists |
-| `--debug` | no | Boolean string (default: `false`) | Log debug messages and save the Docling data (`<input>-docling.json`) and, for `tag`, the template (`<input>-template.json`) into the working folder |
 
 ### `tag` only
 
