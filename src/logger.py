@@ -68,17 +68,32 @@ def get_logger(name: str = "app_logger") -> logging.Logger:
 
         # Console handler
         console_handler: logging.StreamHandler = TqdmStreamHandler()
-        # To console only prints INFO and above
+        # To console only prints INFO and above; for debugging set logging.DEBUG here (also saves debug files)
         console_handler.setLevel(logging.INFO)
         console_handler.setFormatter(ColorFormatter("[%(levelname)s] %(message)s"))
         logger.addHandler(console_handler)
 
+        # Libraries that configure the root logger must not print our lines a second time
+        logger.propagate = False
+
     return logger
+
+
+def set_console_level(level: int) -> None:
+    """
+    Sets the console level for the logger.
+
+    Args:
+        level (int): The level to set the console to.
+    """
+    for handler in get_logger().handlers:
+        if isinstance(handler, logging.StreamHandler):
+            handler.setLevel(level)
 
 
 def is_debug() -> bool:
     """
-    Check whether debugging is on (console handler level set to DEBUG in get_logger while debugging).
+    Check whether debugging is on (console handler level set to DEBUG in get_logger).
 
     Returns:
         True when debugging is on.
