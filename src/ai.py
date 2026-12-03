@@ -97,8 +97,11 @@ class DoclingWrapper:
                 pipeline_options.picture_description_options.picture_area_threshold = 0.0
 
             # Password only when given, Docling opens a PDF without password otherwise
+            # mypy without the pydantic plugin does not know the field defaults of PdfBackendOptions
             backend_options: PdfBackendOptions = (
-                PdfBackendOptions(password=SecretStr(self.password)) if self.password else PdfBackendOptions()
+                PdfBackendOptions(password=SecretStr(self.password))  # type: ignore[call-arg]
+                if self.password
+                else PdfBackendOptions()  # type: ignore[call-arg]
             )
             format_option: PdfFormatOption = PdfFormatOption(
                 pipeline_options=pipeline_options, backend_options=backend_options
