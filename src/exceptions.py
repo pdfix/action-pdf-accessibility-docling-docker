@@ -5,6 +5,7 @@ EC_ARG_OUTPUT_FOLDER_NOT_EXISTS: int = 11
 EC_ARG_INPUT_NOT_PDF: int = 12
 EC_ARG_OUTPUT_EXTENSION: int = 13
 EC_ARG_BBOX_OVERLAP: int = 14
+EC_ARG_PARAMS: int = 15
 
 EC_PDFIX_INITIALIZE: int = 20
 EC_PDFIX_ACTIVATION_FAILED: int = 21
@@ -25,6 +26,7 @@ MESSAGE_ARG_INPUT_NOT_PDF: str = "Input file must be an existing PDF document."
 MESSAGE_ARG_OUTPUT_NOT_PDF: str = "Output file must be PDF document."
 MESSAGE_ARG_OUTPUT_NOT_JSON: str = "Output file must be JSON file."
 MESSAGE_ARG_BBOX_OVERLAP: str = "BBox overlap must be between 0.0 and 1.0."
+MESSAGE_ARG_PARAMS: str = "Missing or invalid parameters."
 
 MESSAGE_PDFIX_INITIALIZE: str = "Failed to initialize PDFix SDK."
 MESSAGE_PDFIX_ACTIVATION_FAILED: str = "Failed to activate PDFix SDK account."
@@ -96,6 +98,11 @@ class ArgumentOutputExtensionException(ArgumentException):
 class ArgumentBboxOverlapException(ArgumentException):
     def __init__(self) -> None:
         super().__init__(MESSAGE_ARG_BBOX_OVERLAP, EC_ARG_BBOX_OVERLAP)
+
+
+class ArgumentParamsException(ArgumentException):
+    def __init__(self, message: str = "") -> None:
+        super().__init__(f"{MESSAGE_ARG_PARAMS} {message}".strip(), EC_ARG_PARAMS)
 
 
 class PdfixInitializeException(ExpectedException):

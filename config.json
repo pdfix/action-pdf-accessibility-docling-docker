@@ -14,7 +14,7 @@
                 "name": "pdfix/pdf-accessibility-docling",
                 "tag": "latest"
             },
-            "program": "docker run --platform linux/amd64 -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-docling:latest tag --name \"${license_name}\" --key \"${license_key}\" -i \"/data/${input_pdf}\" -o \"/data/${output_pdf}\" --do_formula_recognition \"${process_formula}\" --do_image_description \"${describe_images}\" --bbox_overlap \"${bbox_overlap}\" --chapters \"${chapters}\" --render \"${render}\" --sequential_headings \"${sequential_headings}\"",
+            "program": "docker run --platform linux/amd64 -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-docling:latest tag --name \"${license_name}\" --key \"${license_key}\" -i \"/data/${input_pdf}\" -o \"/data/${output_pdf}\" --params \"${params}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -31,7 +31,9 @@
                     "type": "file_path",
                     "ext": "pdf",
                     "value": ""
-                },
+                }
+            ],
+            "params": [
                 {
                     "title": "Process Formulas",
                     "name": "process_formula",
@@ -91,6 +93,7 @@
                 "12": "Input file must be an existing PDF document.",
                 "13": "Output file must be PDF document.",
                 "14": "BBox overlap must be between 0.0 and 1.0.",
+                "15": "Missing or invalid parameters.",
                 "20": "Failed to initialize PDFix SDK.",
                 "21": "Failed to activate PDFix SDK account.",
                 "22": "Failed to authorize PDFix SDK account.",
@@ -117,7 +120,7 @@
                 "name": "pdfix/pdf-accessibility-docling",
                 "tag": "latest"
             },
-            "program": "docker run --platform linux/amd64 -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-docling:latest template -i \"/data/${input_pdf}\" -o \"/data/${output_json}\" --do_formula_recognition \"${process_formula}\" --do_image_description \"${describe_images}\" --bbox_overlap \"${bbox_overlap}\" --chapters \"${chapters}\" --render \"${render}\"",
+            "program": "docker run --platform linux/amd64 -v \"${working_directory}:/data\" -w /data --rm pdfix/pdf-accessibility-docling:latest template -i \"/data/${input_pdf}\" -o \"/data/${output_json}\" --params \"${params}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -134,7 +137,9 @@
                     "type": "file_path",
                     "ext": "json",
                     "value": ""
-                },
+                }
+            ],
+            "params": [
                 {
                     "title": "Process Formulas",
                     "name": "process_formula",
@@ -187,6 +192,7 @@
                 "12": "Input file must be an existing PDF document.",
                 "13": "Output file must be JSON file.",
                 "14": "BBox overlap must be between 0.0 and 1.0.",
+                "15": "Missing or invalid parameters.",
                 "20": "Failed to initialize PDFix SDK.",
                 "21": "Failed to activate PDFix SDK account.",
                 "22": "Failed to authorize PDFix SDK account.",

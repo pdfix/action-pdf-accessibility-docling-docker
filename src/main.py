@@ -20,32 +20,14 @@ from exceptions import (
     ArgumentInputNotPdfException,
     ArgumentOutputExtensionException,
     ArgumentOutputFolderNotExistsException,
+    ArgumentParamsException,
     ExpectedException,
 )
 from image_update import DockerImageContainerUpdateChecker
 from logger import get_logger
+from params_parser import ParamsParser
 
 logger: logging.Logger = get_logger()
-
-
-def str2bool(value: Any) -> bool:
-    """
-    Helper function to convert argument to boolean.
-
-    Args:
-        value (Any): The value to convert to boolean.
-
-    Returns:
-        Parsed argument as boolean.
-    """
-    if isinstance(value, bool):
-        return value
-    if value.lower() in ("yes", "true", "t", "1"):
-        return True
-    elif value.lower() in ("no", "false", "f", "0"):
-        return False
-    else:
-        raise ValueError("Boolean value expected.")
 
 
 def set_arguments(
@@ -53,6 +35,7 @@ def set_arguments(
     names: list,
     required_output: bool = True,
     output_help: str = "",
+    params_help: str = "",
 ) -> None:
     """
     Set arguments for the parser based on the provided names and options.
@@ -62,31 +45,10 @@ def set_arguments(
         names (list): List of argument names to set.
         required_output (bool): Whether the output argument is required. Defaults to True.
         output_help (str): Help shown for --output argument. Defaults to "".
+        params_help (str): Help shown for --params argument. Defaults to "".
     """
     for name in names:
         match name:
-            case "bbox_overlap":
-                bbox_help: str = (
-                    "Controls how much a candidate bounding box must overlap"
-                    + " with the initial element's bounding box to be considered a child."
-                )
-                parser.add_argument(
-                    "--bbox_overlap",
-                    type=float,
-                    default=0.6,
-                    help=bbox_help,
-                )
-            case "do_formula_recognition":
-                parser.add_argument(
-                    "--do_formula_recognition",
-                    type=str2bool,
-                    default=False,
-                    help="Provides MathML representation of Formula tag.",
-                )
-            case "do_image_description":
-                parser.add_argument(
-                    "--do_image_description", type=str2bool, default=False, help="Provides alt text for Figure tag."
-                )
             case "input":
                 parser.add_argument("--input", "-i", type=str, required=True, help="The input PDF file.")
             case "key":
@@ -99,32 +61,8 @@ def set_arguments(
                 )
             case "output":
                 parser.add_argument("--output", "-o", type=str, required=required_output, help=output_help)
-            case "chapters":
-                chapters_help: str = (
-                    "true: structure the document into chapters and sections (Part and Sect tags) by its headings."
-                    + " false: structure the document by pages."
-                )
-                parser.add_argument("--chapters", type=str2bool, default=True, help=chapters_help)
-            case "sequential_headings":
-                parser.add_argument(
-                    "--sequential_headings",
-                    type=str2bool,
-                    default=False,
-                    help="Keep headings in sequentially descending order.",
-                )
-            case "render":
-                render_help: str = (
-                    f"How pages are rendered for layout recognition. {RENDER_DEFAULT}: docling-parse,"
-                    + f" better results for tables. {RENDER_HYBRID}: pypdfium and docling-parse,"
-                    + " better results for lists."
-                )
-                parser.add_argument(
-                    "--render",
-                    type=str,
-                    choices=[RENDER_DEFAULT, RENDER_HYBRID],
-                    default=RENDER_DEFAULT,
-                    help=render_help,
-                )
+            case "params":
+                parser.add_argument("--params", type=str, required=True, help=params_help)
 
 
 def run_config_subcommand(args) -> None:
@@ -177,15 +115,86 @@ def check_input_pdf(input_path: str) -> None:
         raise ArgumentInputNotPdfException(input_path)
 
 
-def check_bbox_overlap(bbox_overlap: float) -> None:
+def read_params(params_path: str) -> dict[str, Any]:
     """
-    Check the bounding box overlap ratio.
+    Read the params JSON file into a dictionary of param name and value.
 
     Args:
-        bbox_overlap (float): Overlap ratio from 0.0 to 1.0.
+        params_path (str): Path to params JSON file.
+
+    Returns:
+        Param values by name.
     """
+    params_parser = ParamsParser(params_path, [])
+    params_parser.parse()
+    return params_parser.params
+
+
+def check_bool(params: dict[str, Any], name: str) -> bool:
+    """
+    On/off value from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+        name (str): Param name, for example "chapters".
+
+    Returns:
+        Value of the param.
+    """
+    try:
+        value: Any = params[name]
+    except KeyError:
+        raise ArgumentParamsException(f"Missing parameter '{name}'.")
+    # PDFix Desktop writes JSON true/false; text is accepted for params written by hand
+    if isinstance(value, bool):
+        return value
+    if str(value).lower() in ("yes", "true", "t", "1"):
+        return True
+    if str(value).lower() in ("no", "false", "f", "0"):
+        return False
+    raise ArgumentParamsException(f"Parameter '{name}' must be true or false, not '{value}'.")
+
+
+def check_bbox_overlap(params: dict[str, Any]) -> float:
+    """
+    Bounding box overlap ratio from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        Overlap ratio from 0.0 to 1.0.
+    """
+    try:
+        # PDFix Desktop writes the value as text ("0.6") or as number when the user changes it
+        bbox_overlap: float = float(params["bbox_overlap"])
+    except KeyError:
+        raise ArgumentParamsException("Missing parameter 'bbox_overlap'.")
+    except (TypeError, ValueError):
+        raise ArgumentParamsException(f"Parameter 'bbox_overlap' must be a number, not '{params['bbox_overlap']}'.")
     if bbox_overlap < 0.0 or bbox_overlap > 1.0:
         raise ArgumentBboxOverlapException()
+    return bbox_overlap
+
+
+def check_render(params: dict[str, Any]) -> str:
+    """
+    How pages are rendered for layout recognition, from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        RENDER_DEFAULT or RENDER_HYBRID.
+    """
+    try:
+        render: str = str(params["render"])
+    except KeyError:
+        raise ArgumentParamsException("Missing parameter 'render'.")
+    if render not in (RENDER_DEFAULT, RENDER_HYBRID):
+        allowed: str = f"{RENDER_DEFAULT} or {RENDER_HYBRID}"
+        raise ArgumentParamsException(f"Parameter 'render' must be {allowed}, not '{render}'.")
+    return render
 
 
 # @KA:action pdfix_autotag_docling
@@ -254,6 +263,12 @@ def check_bbox_overlap(bbox_overlap: float) -> None:
 # @KA:logic Existing tags
 # @KA:desc The action removes all tags, the structure tree and alternate texts of the input and tags the document again;
 # nothing of the old tags is kept. Page headers and footers become artifacts.
+# @KA:logic Parameters
+# @KA:desc PDFix Desktop passes all settings of the action in one parameters file. Every setting must be there and have
+# a valid value; they are checked before Docling starts.
+# @KA:problem "Missing or invalid parameters." (error 15)
+# @KA:solution The parameters from PDFix Desktop could not be read, a setting is missing or has a wrong value; the rest
+# of the message says which. Check the settings of the action and run it again.
 # @KA:logic Limits of the models
 # @KA:desc Layout, OCR, tables, formulas and image descriptions come from the models Docling (IBM) uses. Typical
 # mistakes: columns of multi-column or newspaper pages mixed, nested lists flattened, running page headers tagged as
@@ -279,19 +294,25 @@ def run_autotag_subcommand(args) -> None:
     # Check order as in other actions: output extension, output folder, input, values, then license
     check_output_file(args.output, ".pdf", MESSAGE_ARG_OUTPUT_NOT_PDF)
     check_input_pdf(args.input)
-    check_bbox_overlap(args.bbox_overlap)
+    params: dict[str, Any] = read_params(args.params)
+    process_formula: bool = check_bool(params, "process_formula")
+    describe_images: bool = check_bool(params, "describe_images")
+    bbox_overlap: float = check_bbox_overlap(params)
+    chapters: bool = check_bool(params, "chapters")
+    render: str = check_render(params)
+    sequential_headings: bool = check_bool(params, "sequential_headings")
     autotagging_pdf(
         args.name,
         args.key,
         args.input,
         args.output,
         args.password,
-        args.do_formula_recognition,
-        args.do_image_description,
-        args.bbox_overlap,
-        args.chapters,
-        args.render,
-        args.sequential_headings,
+        process_formula,
+        describe_images,
+        bbox_overlap,
+        chapters,
+        render,
+        sequential_headings,
     )
 
 
@@ -397,6 +418,12 @@ def autotagging_pdf(
 # (pypdfium for the images) recognizes lists better and avoids pages recognized as one big picture.
 # @KA:problem A list is tagged as paragraphs, or a whole page became one Figure and its text is missing.
 # @KA:solution Run the action again with **Render** `hybrid`.
+# @KA:logic Parameters
+# @KA:desc PDFix Desktop passes all settings of the action in one parameters file. Every setting must be there and have
+# a valid value; they are checked before Docling starts.
+# @KA:problem "Missing or invalid parameters." (error 15)
+# @KA:solution The parameters from PDFix Desktop could not be read, a setting is missing or has a wrong value; the rest
+# of the message says which. Check the settings of the action and run it again.
 # @KA:logic Limits of the models
 # @KA:desc Layout, OCR, tables, formulas and image descriptions come from the models Docling (IBM) uses. Typical
 # mistakes: columns of multi-column or newspaper pages mixed, nested lists flattened, running page headers tagged as
@@ -412,18 +439,23 @@ def run_template_subcommand(args) -> None:
     # Check order as in other actions: output extension, output folder, input, values, then license
     check_output_file(args.output, ".json", MESSAGE_ARG_OUTPUT_NOT_JSON)
     check_input_pdf(args.input)
-    check_bbox_overlap(args.bbox_overlap)
+    params: dict[str, Any] = read_params(args.params)
+    process_formula: bool = check_bool(params, "process_formula")
+    describe_images: bool = check_bool(params, "describe_images")
+    bbox_overlap: float = check_bbox_overlap(params)
+    chapters: bool = check_bool(params, "chapters")
+    render: str = check_render(params)
     create_template_json(
         args.name,
         args.key,
         args.input,
         args.output,
         args.password,
-        args.do_formula_recognition,
-        args.do_image_description,
-        args.bbox_overlap,
-        args.chapters,
-        args.render,
+        process_formula,
+        describe_images,
+        bbox_overlap,
+        chapters,
+        render,
     )
 
 
@@ -502,15 +534,12 @@ def main() -> None:
             "input",
             "output",
             "password",
-            "do_formula_recognition",
-            "do_image_description",
-            "bbox_overlap",
-            "chapters",
-            "render",
-            "sequential_headings",
+            "params",
         ],
         True,
         "The output PDF file.",
+        "Path to JSON file with parameters process_formula, describe_images, bbox_overlap, chapters, render and"
+        + " sequential_headings.",
     )
     autotag_subparser.set_defaults(func=run_autotag_subcommand)
 
@@ -527,14 +556,11 @@ def main() -> None:
             "input",
             "output",
             "password",
-            "do_formula_recognition",
-            "do_image_description",
-            "bbox_overlap",
-            "chapters",
-            "render",
+            "params",
         ],
         True,
         "The output JSON file.",
+        "Path to JSON file with parameters process_formula, describe_images, bbox_overlap, chapters and render.",
     )
     template_subparser.set_defaults(func=run_template_subcommand)
 

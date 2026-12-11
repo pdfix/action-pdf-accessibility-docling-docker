@@ -1,0 +1,22 @@
+[
+    {
+        "name": "process_formula",
+        "value": false
+    },
+    {
+        "name": "describe_images",
+        "value": false
+    },
+    {
+        "name": "bbox_overlap",
+        "value": "0.6"
+    },
+    {
+        "name": "chapters",
+        "value": true
+    },
+    {
+        "name": "render",
+        "value": "default"
+    }
+]
