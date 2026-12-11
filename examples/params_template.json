@@ -8,15 +8,15 @@
         "value": false
     },
     {
-        "name": "bbox_overlap",
-        "value": "0.6"
-    },
-    {
         "name": "chapters",
         "value": true
     },
     {
         "name": "render",
         "value": "default"
+    },
+    {
+        "name": "bbox_overlap",
+        "value": "0.6"
     }
 ]

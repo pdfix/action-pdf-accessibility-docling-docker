@@ -55,10 +55,10 @@ docker run --platform linux/amd64 --rm -v "$(pwd)":/data -w /data pdfix/pdf-acce
 |---|---|---|
 | `process_formula` | `true` or `false` (`false`) | Formula recognition; `tag` attaches MathML to Formula tags |
 | `describe_images` | `true` or `false` (`false`) | Alt text for Figure tags |
-| `bbox_overlap` | Number or text, range **0.0–1.0** (`0.6`) | How much a PDF content area must overlap a Docling area to belong to it |
 | `chapters` | `true` or `false` (`true`) | `true`: structure the document into chapters and sections (`Part`, `Sect`) by its headings; `false`: structure the document by pages |
-| `render` | `default` or `hybrid` (`default`) | How pages are rendered for layout recognition. `default`: docling-parse, better results for tables; `hybrid`: pypdfium and docling-parse, better results for lists |
 | `sequential_headings` | `true` or `false` (`false`), `tag` only | Keep headings in sequentially descending order: a heading that skips a level is tagged as a paragraph |
+| `render` | `default` or `hybrid` (`default`) | How pages are rendered for layout recognition. `default`: docling-parse, better results for tables; `hybrid`: pypdfium and docling-parse, better results for lists |
+| `bbox_overlap` | Number or text, range **0.0–1.0** (`0.6`) | How much a PDF content area must overlap a Docling area to belong to it |
 
 Examples with the defaults: `examples/params_tag.json` and `examples/params_template.json`.
 

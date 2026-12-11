@@ -8,19 +8,19 @@
         "value": false
     },
     {
-        "name": "bbox_overlap",
-        "value": "0.6"
-    },
-    {
         "name": "chapters",
         "value": true
+    },
+    {
+        "name": "sequential_headings",
+        "value": false
     },
     {
         "name": "render",
         "value": "default"
     },
     {
-        "name": "sequential_headings",
-        "value": false
+        "name": "bbox_overlap",
+        "value": "0.6"
     }
 ]
