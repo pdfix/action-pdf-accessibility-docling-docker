@@ -1,0 +1,139 @@
+name: Build and Publish Debug Docker Image
+
+# Publishes a version in development for Debug builds of PDFix Desktop. Differs from docker-publish.yml:
+# no "latest" image tag and no Docker Hub description, config.json is uploaded as config_debug.json, and only
+# versions_debug.json is updated (no tag in pdfix-version-updates).
+
+on:
+  push:
+    tags:
+      - 'v*.*.*-debug'  # Matches debug version tags like v1.0.0-debug
+
+env:
+  DOCKER_HUB_NAMESPACE: pdfix
+  DOCKER_HUB_REPOSITORY: pdf-accessibility-docling
+jobs:
+  push_to_registry:
+    name: Push debug Docker image to Docker Hub
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      contents: read
+      attestations: write
+      id-token: write
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+        with:
+          driver-opts: |
+            network=host
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Set Docker tag
+        id: vars
+        run: echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
+
+      - name: Update config.json version
+        run: chmod +x update_version.sh && ./update_version.sh ${{ env.tag }}
+
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@80c7e94dd9b9319bd5eb7a0e0fe9291e23a2a2e9 # v6.1.0
+        with:
+          images: ${{ env.DOCKER_HUB_NAMESPACE }}/${{ env.DOCKER_HUB_REPOSITORY }}
+          tags: ${{ env.tag }}
+
+      - name: Clean up github runners (that is not used for this build)
+        run: |
+          sudo rm -rf /usr/share/dotnet \
+              /opt/ghc \
+              /usr/local/lib/android \
+              /usr/lib/jvm
+
+      - name: Run tests
+        run: chmod +x test.sh && ./test.sh
+
+      - name: Clean all that can be cleaned for Docker
+        run: |
+          docker system prune -a --volumes -f
+          docker buildx prune --all --force
+          docker builder prune --all --force
+          docker container prune -f
+          docker image prune -a -f
+
+      - name: Build and push Docker image
+        id: push
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          platforms: linux/amd64
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          no-cache: true
+
+      # Since the one.com migration in Dec 2026 the FTP login starts in users/cci2vu71d_ftp,
+      # not in the web root, so the web root folder is given as an absolute path (%2F makes curl
+      # treat it as absolute). There is no --ftp-create-dirs: a wrong folder must fail, not be
+      # created. Same as src/upload_feed.sh in pdfix-version-updates.
+      - name: Upload to FTP
+        env:
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: /customers/9/7/1/cci2vu71d/webroots/www/update-service/v1/actions/${{ env.DOCKER_HUB_NAMESPACE }}/${{ env.DOCKER_HUB_REPOSITORY }}
+          PUBLIC_URL: https://pdfix.net/update-service/v1/actions/${{ env.DOCKER_HUB_NAMESPACE }}/${{ env.DOCKER_HUB_REPOSITORY }}/config_debug.json
+        run: |
+          echo "Uploading config.json to ${FTP_DIR}/config_debug.json"
+          curl --silent --show-error -T config.json \
+            --user "${FTP_USERNAME}:${FTP_PASSWORD}" \
+            "ftp://ftp.pdfix.net/%2F${FTP_DIR#/}/config_debug.json"
+
+          expected="$(sha256sum config.json | cut -d' ' -f1)"
+          for attempt in 1 2 3 4 5 6; do
+            served="$(curl --silent --show-error --fail -H 'Cache-Control: no-cache' \
+              "${PUBLIC_URL}?nocache=$(date +%s%N)" | sha256sum | cut -d' ' -f1)" || served=""
+            if [[ "$served" == "$expected" ]]; then
+              echo "Verified: ${PUBLIC_URL} serves the uploaded file."
+              exit 0
+            fi
+            echo "Attempt ${attempt}: ${PUBLIC_URL} does not serve the uploaded file yet."
+            sleep 10
+          done
+
+          echo "::error::${PUBLIC_URL} does not serve the uploaded file. The upload went to a folder the web server does not read (check the FTP web root path)."
+          exit 1
+
+      - name: Prepare directory for versions repository
+        run: mkdir -p pdfix-version-updates
+
+      - name: Generate GitHub App token
+        id: app-token
+        # v2.2.2 last stable version pinned by sha commit to avoid what happened to Lite LLM
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: pdfix
+          repositories: pdfix-version-updates
+
+      - name: Checkout versions repo
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: pdfix/pdfix-version-updates
+          path: pdfix-version-updates
+          token: ${{ steps.app-token.outputs.token }}
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Update versions_debug.json with new version
+        run: chmod +x update_versions_repository.sh && ./update_versions_repository.sh ${{ env.DOCKER_HUB_NAMESPACE }} ${{ env.DOCKER_HUB_REPOSITORY }} ${{ env.tag }} debug

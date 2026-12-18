@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*.*.*'  # Matches version tags like v1.0.0
+      - '!v*.*.*-debug'  # Debug tags have their own workflow (docker-publish-debug.yml)
   workflow_dispatch:
 
 env:

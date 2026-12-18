@@ -5,18 +5,26 @@
 
 set -e
 
-# Expecting 3 arguments:
-if [ "$#" -ne 3 ]; then
-    echo "Usage: $0 <DOCKER_HUB_NAMESPACE> <DOCKER_HUB_REPOSITORY> <TAG>"
+# Expecting 3 arguments, optional 4th "debug" updates versions_debug.json and creates no tag:
+if [ "$#" -lt 3 ] || [ "$#" -gt 4 ] || { [ "$#" -eq 4 ] && [ "$4" != "debug" ]; }; then
+    echo "Usage: $0 <DOCKER_HUB_NAMESPACE> <DOCKER_HUB_REPOSITORY> <TAG> [debug]"
     exit 1
 fi
 
 DOCKER_HUB_NAMESPACE=$1
 DOCKER_HUB_REPOSITORY=$2
 TAG=$3
+MODE=${4:-live}
 
 DOCKER_NAME="${DOCKER_HUB_NAMESPACE}/${DOCKER_HUB_REPOSITORY}"
-VERSIONS_JSON="pdfix-version-updates/v1/versions.json"
+FEED_FILE="v1/versions.json"
+CONFIG_URL=""
+if [ "$MODE" = "debug" ]; then
+    FEED_FILE="v1/versions_debug.json"
+    # The debug entry must point to the config uploaded by docker-publish-debug.yml
+    CONFIG_URL="https://pdfix.net/update-service/v1/actions/${DOCKER_NAME}/config_debug.json"
+fi
+VERSIONS_JSON="pdfix-version-updates/${FEED_FILE}"
 TEMPORARY_FILE="tmp_versions.json"
 
 # Step 1: Check if app is in version history
@@ -47,20 +55,27 @@ if jq -e --arg name "$DOCKER_NAME" '.["pdfix-actions"][] | select(.name == $name
         fi
     fi
 
-    jq --indent 4 --arg name "$DOCKER_NAME" --arg version "$TAG" --arg date "$TODAY" --arg size "$SIZE" \
+    jq --indent 4 --arg name "$DOCKER_NAME" --arg version "$TAG" --arg date "$TODAY" --arg size "$SIZE" --arg config_url "$CONFIG_URL" \
         '(.["pdfix-actions"][] | select(.name == $name)) |= (. + {
             "version": $version,
             "release_date": $date
-        } + (if $size != "" then {"size": $size} else {} end))' $VERSIONS_JSON > $TEMPORARY_FILE
+        } + (if $size != "" then {"size": $size} else {} end)
+           + (if $config_url != "" then {"config_url": $config_url} else {} end))' $VERSIONS_JSON > $TEMPORARY_FILE
     mv $TEMPORARY_FILE $VERSIONS_JSON
 
     # Step 3: Commit and push changes
     cd pdfix-version-updates
     git config user.name "PDFix Support"
     git config user.email "support@pdfix.net"
-    git add v1/versions.json
+    git add "$FEED_FILE"
     git commit -m "$DOCKER_NAME $TAG"
     git push
+
+    # The push of versions_debug.json starts its upload to FTP, only versions.json needs a tag
+    if [ "$MODE" = "debug" ]; then
+        echo "Debug version: no tag is created."
+        exit 0
+    fi
 
     # Step 4: Tag latest commit with increment
     git fetch --tags
