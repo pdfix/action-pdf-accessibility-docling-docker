@@ -21,6 +21,7 @@ class DockerImageContainerUpdateChecker:
 
     # Constants
     LAST_CHECK_FILE: str = ".local_data.json"
+    DEBUG_TAG_SUFFIX: str = "-debug"
 
     def check_for_image_updates(self) -> None:
         """
@@ -71,7 +72,8 @@ class DockerImageContainerUpdateChecker:
         Returns:
             The latest version of the Docker image, or None if an error occurs.
         """
-        # Most-recently-updated tags first; skip floating "latest" in favor of a concrete version tag.
+        # Most-recently-updated tags first; skip floating "latest" in favor of a concrete version tag
+        # and debug versions (v*.*.*-debug), which are only for development.
         url: str = (
             f"https://hub.docker.com/v2/"
             f"namespaces/{DOCKER_NAMESPACE}/"
@@ -88,7 +90,7 @@ class DockerImageContainerUpdateChecker:
                     for item in results:
                         if isinstance(item, dict) and "name" in item:
                             name: str = str(item["name"])
-                            if name != "latest":
+                            if name != "latest" and not name.endswith(self.DEBUG_TAG_SUFFIX):
                                 return name
         except requests.RequestException as e:
             logger.error(f"Error checking for updates: {e}")
